@@ -1,4 +1,39 @@
-# Eleven Edit
+# Twelve Edit
+
+[Twelve Rack research](https://github.com/GUMMIBRI/TwelveRack) · [Support GUMMIBRI on Ko-fi](https://ko-fi.com/gummibri)
+
+Windows preview for Eleven Rack 2.0.1. Forked from [Eleven Edit by Charles Wardick](https://github.com/CharlesWardick/Eleven-Edit), with credit to Guillaume Schmid for the earlier protocol work. See LICENSE and NOTICE.
+
+1. Open the same local DFU file you installed on the rack. Browsing stays offline. Opening a file never flashes the rack.
+2. Search by slot or name. Each entry shows the controls associated with the amp. The exact T7 image also shows matching factory rig numbers for listening tests.
+3. Optional **Avid graphics…** selects an Eleven Rack Editor folder. The scanner looks for Eleven UI plug-ins and reads their PNGs in place. Some amps share artwork by control family. Model names always come from the file. Missing artwork is OK.
+4. Turn output down, back up rigs and close other MIDI editors. Choose **Connect to rack** for the inherited MIDI editor. Quit and reopen to change firmware maps. MIDI can identify a firmware version, but cannot distinguish these builds with the same version number.
+
+**Cab and Mic** both offer **Off** in the live editor. Either choice requests the rack's per-rig Cab + Mic bypass. Selecting a model restores the pair and retains the other selection. A global bypass stays in effect unless explicitly cleared. The editor adds these choices to its menus only. The rack's physical selectors retain their firmware behavior.
+
+**T7 factory listening tests** use lowercase banks. Compare a1–b4 against c1–d4 in the same order. For 5150 II X try a4 dry, c4 with Green JRC and Large Plate, e1 with White Boost, or e4 with Supa Long reverb. For 800 50W compare e2 and e3 with Tri Fuzz and BlackOp. The twelve extra rigs reuse native effects.
+
+Supported layouts include stock 33 and the T6/T7 40-amp selector. The reader validates the DFU sections, extracts panel labels and follows the expanded controller's control profiles, selection values and DSP rig IDs. The existing Eleven Edit tables supply the control labels and parameter mappings for each profile. A file with a new control engine needs separate support. Verify on the rack before relying on live changes or saving rigs. The custom maps have been tested offline. No USB audio engine, firmware or Avid artwork is included in the portable build.
+
+### Build and test
+
+Install Node.js and a Windows x64 JDK 25, set JAVA_HOME and use PowerShell in the checkout.
+
+~~~powershell
+npm.cmd ci --ignore-scripts
+node node_modules/electron/install.js
+npm.cmd run build
+node tools/test-twelve.js "path\to\your.dfu"
+.\node_modules\.bin\electron.cmd tools/smoke-twelve.js "path\to\your.dfu"
+~~~
+
+Launch **dist/Twelve Edit/Twelve Edit.exe**. Optionally pass the local DFU path as the first argument. The smoke test uses simulated inputs and a placeholder image and does not launch the MIDI bridge.
+
+---
+
+## Original Eleven Edit documentation
+
+The material below describes the upstream application, including its separate installer and optional audio features.
 
 A free rig editor and librarian for the Avid Eleven Rack, controlled from your
 computer over USB/MIDI. No iLok and no Avid Eleven Rack Editor required —

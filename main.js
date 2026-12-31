@@ -21,7 +21,9 @@ const { exec, execFile, spawn } = require('child_process');
 // help Windows correctly associate the process instead of guessing/
 // ghosting. Cheap to try, easy to revert if it makes no difference —
 // unlike the /NOGPU fix above, this one is UNVERIFIED, not confirmed.
-app.setAppUserModelId('com.charleswardick.eleveneedit');
+app.setName('Twelve Edit');
+app.setPath('userData',path.join(app.getPath('appData'),'Twelve Edit'));
+app.setAppUserModelId('com.gummibri.twelveedit');
 
 // ════════════════════════════════════════════════════════════════════
 // /NOGPU — optional startup flag, same pattern as /LOGS below.
@@ -63,26 +65,9 @@ let startupTimeoutSec = null;
   }
 })();
 
-// /AUDIOON — auto-start the audio engine on launch (if a device is already
-// configured). Lets a modded desktop shortcut come up ready to play. Handed to
-// the renderer as a --ee-audio-on argv entry the audio UI reads on load.
-const audioAutoStart = process.argv.some(a => a.toLowerCase() === '/audioon');
-
-// ════════════════════════════════════════════════════════════════════
-// SINGLE INSTANCE LOCK
-// ════════════════════════════════════════════════════════════════════
+// Twelve Edit uses MIDI only.
+const audioAutoStart = false;
 const gotLock = app.requestSingleInstanceLock();
-// app.quit() alone only SCHEDULES a quit — it does not stop the rest of this
-// script from running synchronously. Without the return, a second launch
-// still reached app.whenReady() -> launchBridge() -> killOrphanedBridgeProcesses(),
-// which force-kills ANY ElevenRackBridge.jar process (by design, to clean up
-// a stale one from a crashed prior session) — including the FIRST, already-
-// running instance's bridge, right before the second instance itself quit.
-// That's what caused the "brief splash flash, then the running instance's
-// bridge connection dies" symptom Charlie found 2026-08-03, introduced (or
-// exposed — the lock existed before) around the same time as the startup
-// gate. Bailing out here means the second instance's window/bridge/splash
-// code never runs at all.
 if (!gotLock) { app.quit(); return; }
 
 app.on('second-instance', function(event, argv) {
@@ -90,12 +75,7 @@ app.on('second-instance', function(event, argv) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
   }
-  // A shortcut launched with /AUDIOON while we're already running: the flag
-  // lands here (this process keeps the single-instance lock), so honor it by
-  // asking the live renderer to auto-start audio.
-  if (argv && argv.some(function (a) { return String(a).toLowerCase() === '/audioon'; })) {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('audio-autostart');
-  }
+
 });
 
 // ════════════════════════════════════════════════════════════════════
@@ -180,7 +160,7 @@ function initLog() {
     // (bumped every session per Primer convention), so this banner is
     // always the actual running build, not a string someone has to remember
     // to update by hand.
-    logWrite('=== Eleven Edit (v' + app.getVersion() + ') Session Start ' +
+    logWrite('=== Twelve Edit (v' + app.getVersion() + ') Session Start ' +
       now.toLocaleString() + ' ===');
     logWrite('Log: ' + logPath);
     logWrite('userData: ' + userDataPath);
@@ -203,7 +183,7 @@ function logWrite(line) {
 function logClose() {
   if (!logsEnabled) return;
   try {
-    logWrite('=== Eleven Edit Session End ===');
+    logWrite('=== Twelve Edit Session End ===');
     if (logStream && !logStream.destroyed) { logStream.end(); }
     logStream = null;
   } catch(e) {}
@@ -411,7 +391,7 @@ ipcMain.handle('export-bank', function(e, folder, bankName, entries) {
     // A sibling of <patch_list>, so parseBankXml (which only scans <patch>
     // blocks for bank+file) ignores it on import; purely informational.
     const genTag =
-      '    <generator type_="string">"Eleven Edit"</generator>\n' +
+      '    <generator type_="string">"Twelve Edit"</generator>\n' +
       '    <generator_version type_="string">"' + xmlEscape(app.getVersion()) + '"</generator_version>\n' +
       '    <exported_utc type_="string">"' + xmlEscape(new Date().toISOString()) + '"</exported_utc>\n';
     const xml =
@@ -692,9 +672,19 @@ ipcMain.handle('browse-avid-dir', async function() {
   }
 });
 
-ipcMain.handle('get-avid-dir', function() {
-  return storeGet('avidDir', '');
-});
+function avidRoot() {
+  const chosen=storeGet('avidDir','');
+  if(chosen && fs.existsSync(chosen)) return chosen;
+  for(const root of [process.env.ProgramFiles,process.env['ProgramFiles(x86)']].filter(Boolean)){
+    for(const dir of [path.join(root,'Avid','Eleven Rack Editor'),path.join(root,'Avid','ElevenRackEditor'),
+        path.join(root,'Digidesign','Eleven Rack Editor'),path.join(root,'Eleven Rack Editor'),
+        path.join(root,'Common Files','Avid','Audio','Plug-Ins','Eleven AmpsCabs UI.aaxplugin')]){
+      if(fs.existsSync(dir))return dir.endsWith('.aaxplugin')?path.dirname(dir):dir;
+    }
+  }
+  return '';
+}
+ipcMain.handle('get-avid-dir',avidRoot);
 
 // ════════════════════════════════════════════════════════════════════
 // AVID GRAPHICS FOLDER SCANNER
@@ -748,7 +738,7 @@ function walkForAaxImages(dir, families, depth) {
 
 ipcMain.handle('scan-avid-graphics', function(e, rootDir) {
   try {
-    const dir = rootDir || storeGet('avidDir', '');
+    const dir = rootDir || avidRoot();
     if (!dir || !fs.existsSync(dir)) {
       // Was silent before 2026-07-31 — the ONLY reason the intermittent
       // "chain row graphics missing on load" bug (Session Log) had no trace
@@ -757,8 +747,10 @@ ipcMain.handle('scan-avid-graphics', function(e, rootDir) {
         + (dir ? (' (' + dir + ')') : ''));
       return { ok: false, error: 'Folder not set or does not exist' };
     }
-    const families = {}; // familyName -> { dir: imagesDirPath, files: [png basenames] }
+    const families = Object.create(null); // familyName -> { dir: imagesDirPath, files: [png basenames] }
     walkForAaxImages(dir, families, 0);
+    if(!Object.keys(families).some(name=>/^Eleven .+ UI$/i.test(name)))
+      return {ok:false,error:'Select the Eleven Rack Editor folder containing the Eleven UI plug-ins.'};
     let total = 0;
     Object.keys(families).forEach(f => { total += families[f].files.length; });
     logWrite('Avid graphics scan: ' + Object.keys(families).length
@@ -825,8 +817,8 @@ ipcMain.handle('open-path', function(e, dirPath) {
 
 // ════════════════════════════════════════════════════════════════════
 // JAVA BRIDGE PROCESS
-// ElevenRackBridge.jar handles ALL MIDI transport (CC/PC/SysEx, both
-// directions) over ws://localhost:57121. The renderer connects to that
+// TwelveRackBridge.jar handles ALL MIDI transport (CC/PC/SysEx, both
+// directions) over ws://127.0.0.1:57132. The renderer connects to that
 // WebSocket directly — main.js's only job here is to find a JRE, launch
 // the jar as a child process, log its output, and clean it up on quit.
 // ════════════════════════════════════════════════════════════════════
@@ -857,8 +849,8 @@ function findBridgeJar() {
   // Packaged build: jar sits next to the exe as an extraResource.
   // Dev (npm start): jar sits alongside main.js.
   const candidates = [
-    path.join(process.resourcesPath || '', 'ElevenRackBridge.jar'),
-    path.join(__dirname, 'ElevenRackBridge.jar'),
+    path.join(process.resourcesPath || '', 'TwelveRackBridge.jar'),
+    path.join(__dirname, 'TwelveRackBridge.jar'),
   ];
   logWrite('Bridge: locating jar — resourcesPath=' + (process.resourcesPath || '(none)') + ' __dirname=' + __dirname);
   for (const p of candidates) {
@@ -870,25 +862,11 @@ function findBridgeJar() {
   return null;
 }
 
-function killOrphanedBridgeProcesses(cb) {
-  // If a previous session's bridge process didn't get cleaned up (e.g. the
-  // app was force-closed rather than quit normally), it'll still be sitting
-  // on the Eleven Rack's MIDI ports and this run will find nothing available.
-  // Hunt down anything running ElevenRackBridge.jar specifically (never a
-  // blanket "kill all java.exe" — this machine may run other Java stuff)
-  // and force-kill it before we try to launch our own copy.
-  const psCmd = 'powershell -NoProfile -Command "Get-CimInstance Win32_Process | ' +
-    'Where-Object { $_.CommandLine -like \'*ElevenRackBridge.jar*\' } | ' +
-    'ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"';
-  exec(psCmd, function(err) {
-    if (err) logWrite('Orphan-bridge cleanup: nothing to clean up (or check failed: ' + err.message + ')');
-    else logWrite('Orphan-bridge cleanup: checked for and cleared any stray ElevenRackBridge.jar process');
-    cb();
-  });
-}
+const runtime = path.join(__dirname,'assets-local','runtime','bin','java.exe');
+const javaPath = fs.existsSync(runtime) ? runtime : 'java';
 
 function launchBridge() {
-  killOrphanedBridgeProcesses(checkJavaVersionThenLaunch);
+  checkJavaVersionThenLaunch();
 }
 
 // Runs `java -version` before ever spawning the bridge jar. If java itself
@@ -899,7 +877,7 @@ function launchBridge() {
 // bridge ever launches — launching an under-version JRE is what actually
 // freezes the app, so this has to happen BEFORE spawn, not after.
 function checkJavaVersionThenLaunch() {
-  execFile('java', ['-version'], function(err, stdout, stderr) {
+  execFile(javaPath, ['-version'], function(err, stdout, stderr) {
     if (err) {
       // No java on PATH (or some other execution failure) — let the normal
       // spawn ENOENT path in doLaunchBridge handle and report it, unchanged.
@@ -928,14 +906,14 @@ function doLaunchBridge() {
   bridgeStatus.jarPath = bridgeJarPath;
 
   if (!bridgeJarPath) {
-    bridgeStatus.error = 'ElevenRackBridge.jar not found';
+    bridgeStatus.error = 'TwelveRackBridge.jar not found';
     logWrite('Bridge: ' + bridgeStatus.error + ' — checked resourcesPath and app dir');
     return;
   }
 
   try {
     logWrite('Bridge: launching ' + bridgeJarPath);
-    bridgeProc = spawn('java', ['-jar', bridgeJarPath], {
+    bridgeProc = spawn(javaPath, ['-jar', bridgeJarPath], {
       cwd: path.dirname(bridgeJarPath),
       windowsHide: true,
     });
@@ -1340,8 +1318,8 @@ ipcMain.handle('get-saved-mode',  function()        { return storeGet('selectedM
 ipcMain.handle('save-mode',       function(e, mode) { storeSet('selectedMode', mode); return true; });
 ipcMain.handle('get-saved-ports', function()        { return storeGet('ports', { inIndex: null, inName: null, outIndex: null, outName: null }); });
 ipcMain.handle('save-ports',      function(e, ports){ storeSet('ports', ports); return true; });
-ipcMain.handle('get-bank-cache',  function()        { return storeGet('bankCache', {}); });
-ipcMain.handle('save-bank-cache', function(e, cache){ storeSet('bankCache', cache); return true; });
+ipcMain.handle('get-bank-cache',  function()        { return storeGet('bankCache-'+selectedMap.digest, {}); });
+ipcMain.handle('save-bank-cache', function(e, cache){ storeSet('bankCache-'+selectedMap.digest, cache); return true; });
 // Amp Controls tone-knob reorder (2026-08-03) — per-amp-key array of paramLo,
 // the order the user dragged that amp's knobs into. Empty/missing entry =
 // that amp still uses AMP_TONE_PARAMS' table order.
@@ -1390,7 +1368,7 @@ function createSplashWindow() {
       nodeIntegration:  false,
     }
   });
-  splashWindow.loadFile('src/splash.html');
+  splashWindow.loadFile(path.join(__dirname,'src/splash.html'));
   splashWindow.on('closed', function() { splashWindow = null; });
 }
 
@@ -1425,6 +1403,30 @@ ipcMain.on('app-ready', function() {
   }
 });
 
+const {loadMap}=require('./src/js/twelve-load');
+let selectedMap=null, live=false;
+function chooseMap(file) {
+  try { selectedMap=loadMap(file); }
+  catch(error) { selectedMap={error:error.message}; }
+  return selectedMap;
+}
+ipcMain.on('twelve-map', e=>{e.returnValue=selectedMap;});
+ipcMain.handle('twelve-open', async e=>{
+  if(live || e.sender!==mainWindow.webContents) return null;
+  const result=await dialog.showOpenDialog(mainWindow,{title:'Choose installed Eleven Rack firmware',
+    properties:['openFile'],filters:[{name:'Eleven Rack firmware',extensions:['dfu']}]});
+  if(result.canceled || live) return null;
+  return chooseMap(result.filePaths[0]);
+});
+ipcMain.handle('twelve-connect', e=>{
+  if(live || e.sender!==mainWindow.webContents || !selectedMap?.entries) return;
+  live=true;
+  mainWindow.hide();
+  launchBridge();
+  createSplashWindow();
+  mainWindow.loadFile(path.join(__dirname,'src/index.html'));
+});
+
 function createWindow() {
   const winBounds = storeGet('windowBounds', { width: 1400, height: 800 });
   const savedZoom = storeGet('zoomFactor', 1.0);
@@ -1434,7 +1436,7 @@ function createWindow() {
     height:   winBounds.height,
     minWidth: 900,
     minHeight:600,
-    title:    'Eleven Edit',
+    title:    'Twelve Edit',
     icon:     path.join(__dirname, 'assets', 'icon.ico'),
     backgroundColor: '#0e0e0e',
     autoHideMenuBar: true,
@@ -1457,7 +1459,7 @@ function createWindow() {
   });
   if (startupTimeoutSec) logWrite('Startup timeout override /T' + startupTimeoutSec + ' active — connect gate + firmware check widened to ' + startupTimeoutSec + 's');
 
-  mainWindow.loadFile('src/index.html');
+  mainWindow.loadFile(path.join(__dirname,'src/firmware.html')).then(()=>mainWindow?.show());
   mainWindow.setMenu(null);
 
   // EXTERNAL LINKS -> SYSTEM DEFAULT BROWSER. Any target="_blank" link (About
@@ -1506,8 +1508,8 @@ app.commandLine.appendSwitch('enable-blink-features', 'MIDIGetSupportedExtension
 app.whenReady().then(function() {
   initLog();
   logWrite('Launch argv: [' + process.argv.join('] [') + ']  /AUDIOON=' + audioAutoStart);
-  launchBridge();
-  createSplashWindow();
+  const file=process.argv.slice(1).find(a=>/\.dfu$/i.test(a));
+  if (file) chooseMap(file);
   createWindow();
 });
 

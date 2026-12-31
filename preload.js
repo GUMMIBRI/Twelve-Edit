@@ -7,6 +7,9 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
+  getTwelveMap: ()=>ipcRenderer.sendSync('twelve-map'),
+  openFirmware: ()=>ipcRenderer.invoke('twelve-open'),
+  connectEditor: ()=>ipcRenderer.invoke('twelve-connect'),
   // Java bridge process (ElevenRackBridge.jar) — the renderer talks MIDI
   // directly to it over ws://localhost:57121 via the browser's native
   // WebSocket; these just cover the child-process lifecycle.

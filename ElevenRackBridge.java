@@ -10,8 +10,8 @@
  * Uses javax.sound.midi (same as ElevenHack) to access all MIDI ports
  * including "No details available" Vendor Specific interface.
  *
- * Exposes a WebSocket server on localhost:57121
- * Electron connects to ws://localhost:57121 to send/receive all hardware data.
+ * Exposes a WebSocket server on localhost:57132
+ * Electron connects to ws://localhost:57132 to send/receive all hardware data.
  *
  * Compile: javac ElevenRackBridge.java
  * Run:     java ElevenRackBridge
@@ -57,7 +57,7 @@ import java.util.concurrent.*;
 
 public class ElevenRackBridge {
 
-    static final int WS_PORT = 57121;
+    static final int WS_PORT = 57132;
 
     // Active MIDI devices
     static MidiDevice  devIn   = null;

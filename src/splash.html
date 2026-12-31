@@ -8,7 +8,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>Eleven Edit</title>
+<title>Twelve Edit</title>
 <style>
   :root { --accent: #ffb000; --accent-dim: #a87400; --text: #ddd; }
   * { box-sizing: border-box; }
@@ -111,11 +111,11 @@
       // version; only fully quitting and relaunching the EXE picked up the
       // change). Quit-and-relaunch is the only real fix, so that's what the
       // message says instead of offering a button that cannot succeed.
-      gateMsg.innerHTML = 'Eleven Edit could not start its Java bridge component.' +
+      gateMsg.innerHTML = 'Twelve Edit could not start its Java bridge component.' +
         '<br><br>This usually means Java is not installed, or is not on the ' +
-        'system PATH. Eleven Edit requires a Java runtime (JRE), version 25 ' +
+        'system PATH. Twelve Edit requires a Java runtime (JRE), version 25 ' +
         'or higher, to communicate with the Eleven Rack over USB.' +
-        '<br><br>Install a Java runtime, then completely QUIT Eleven Edit ' +
+        '<br><br>Install a Java runtime, then completely QUIT Twelve Edit ' +
         'and start it again (a just-installed Java will not be found without ' +
         'a full restart).';
       retryBtn.style.display = 'none';
@@ -131,23 +131,23 @@
       // Try Again HIDDEN for the exact same stale-PATH reason as the
       // missing-java case above — confirmed live the same session: updating
       // Java to 25 and clicking Try Again still reported the old version
-      // until Eleven Edit was fully quit and relaunched.
+      // until Twelve Edit was fully quit and relaunched.
       var detected = data.detectedVersion
         ? 'This system has Java ' + data.detectedVersion + ' installed.'
         : 'This system\'s Java version could not be determined.';
       gateMsg.innerHTML = detected +
-        '<br><br>Eleven Edit requires Java 25 or higher. Older Java versions ' +
+        '<br><br>Twelve Edit requires Java 25 or higher. Older Java versions ' +
         '(including Java 8 and Java 21) have been known to freeze or crash ' +
         '(BSOD) the Windows operating system.' +
         '<br><br>Install or update to a current Java runtime, then completely ' +
-        'QUIT Eleven Edit and start it again (a just-installed Java will not ' +
+        'QUIT Twelve Edit and start it again (a just-installed Java will not ' +
         'be found without a full restart).';
       retryBtn.style.display = 'none';
     } else if (data && data.reason === 'firmware') {
       // Firmware mismatch (2026-08-28) — Try Again is hidden here on
       // purpose: the rack's firmware won't change by rescanning, so
       // offering that button would just invite a repeat of the same
-      // block. Quit is the only real option until Eleven Edit is
+      // block. Quit is the only real option until Twelve Edit is
       // confirmed against whatever firmware this unit is running.
       // reportedBuild/expectedBuild come pre-formatted ("0.1.5.7") from
       // showFirmwareGate (ui.js) rather than hardcoded here, so this
@@ -157,7 +157,7 @@
         ? 'This system reported back firmware build "' + data.reportedBuild + '."'
         : 'This system did not respond to the firmware version check.';
       gateMsg.innerHTML = reportedLine +
-        '<br><br>Eleven Edit was built and tested specifically for ' +
+        '<br><br>Twelve Edit was built and tested specifically for ' +
         'firmware Version 2.0.1, Build ' + data.expectedBuild + '.' +
         '<br><br>Running against unverified firmware is not supported.' +
         '<br><br>Click Quit to close.';

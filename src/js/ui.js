@@ -1358,7 +1358,7 @@ function readSelectValue(id) {
   var el = document.getElementById(id);
   if (!el) return undefined;
   var v = (el.dataset.value !== undefined && el.dataset.value !== '') ? el.dataset.value : el.value;
-  if (v === undefined || v === '') return undefined;
+  if (v === undefined || v === '' || v === 'off') return undefined;
   return parseInt(v);
 }
 
@@ -1385,6 +1385,53 @@ function ampCacheApplyValue(ampKey, lo, val) {
 // CAB / MIC / AXIS / BREAKUP / MONO UI UPDATES
 // ════════════════════════════════════════════════════════════════════
 
+// The rack exposes one per-rig bypass for cabinet and microphone together.
+// Keep both real indices available to the rig cache while the UI shows Off.
+function paintCabSelectors() {
+  const off=globalCabBypass===true || cabBypassActive===false;
+  for(const id of ['cab-type-select','mic-type-select']){
+    const sel=document.getElementById(id);
+    if(!sel) continue;
+    sel.querySelector('option[value="off"]').textContent=globalCabBypass===true?'Off · Global':'Off · Cab + Mic';
+    sel.value=off?'off':(sel.dataset.value??'-1');
+  }
+}
+
+let cabChoiceEpoch=0;
+function chooseCabOrMic(sel) {
+  const choice=sel.value,slot=currentSlot,handle=currentParamHi;
+  const epoch=choice==='off'?++cabChoiceEpoch:cabChoiceEpoch;
+  const lo=sel.id==='cab-type-select'?0x15:0x16;
+  function ready(){
+    return bridgeMidiReady && !navPaintDeferred && slot===currentSlot && handle>=0 &&
+      currentParamHi===handle && ampBlockHandle()===handle && typeof cabBypassActive==='boolean';
+  }
+  if(!ready()){
+    paintCabSelectors();
+    setStatus('Waiting for the rig and cabinet state');
+    return;
+  }
+  if(globalCabBypass===true){
+    paintCabSelectors();
+    if(choice!=='off') openCabBypassModal();
+    return;
+  }
+  if(choice==='off'){
+    paintCabSelectors();
+    if(cabBypassActive) sendCabBypass(false);
+    return;
+  }
+  const index=Number(choice);
+  if(!Number.isInteger(index) || index<0 || index>=(lo===0x15?CAB_TYPE_LIST.length:MIC_TYPE_NAMES.length)){
+    paintCabSelectors();return;
+  }
+  queueKnobSend(sel.id, function(value){
+    if(epoch!==cabChoiceEpoch || !ready() || globalCabBypass===true){paintCabSelectors();return;}
+    if(!sendCabParamWrite(lo,value)){paintCabSelectors();return;}
+    if(cabBypassActive===false) sendCabBypass(true);
+  },index);
+}
+
 function updateCabTypeDisplay(index) {
   if (index == null || index < 0 || index >= CAB_TYPE_LIST.length) return;
   const sel = document.getElementById('cab-type-select');
@@ -1393,7 +1440,7 @@ function updateCabTypeDisplay(index) {
     // the nav-pull buffering header comment above (2026-09-03). The actual
     // <select>'s .value is what's visually deferred.
     sel.dataset.value = String(index);
-    deferPaintOrRun(function() { sel.value = String(index); syncLoadedMarker(sel, 'cab-type-select'); });
+    deferPaintOrRun(function() { sel.value = String(index); syncLoadedMarker(sel, 'cab-type-select'); paintCabSelectors(); });
   }
   appLog('Cab type: ' + CAB_TYPE_LIST[index].name + ' (index=' + index + ')');
 }
@@ -1403,7 +1450,7 @@ function updateMicTypeDisplay(index) {
   const sel = document.getElementById('mic-type-select');
   if (sel) {
     sel.dataset.value = String(index);
-    deferPaintOrRun(function() { sel.value = String(index); syncLoadedMarker(sel, 'mic-type-select'); });
+    deferPaintOrRun(function() { sel.value = String(index); syncLoadedMarker(sel, 'mic-type-select'); paintCabSelectors(); });
   }
   appLog('Mic type: ' + MIC_TYPE_NAMES[index] + ' (index=' + index + ')');
 }
@@ -2586,6 +2633,7 @@ function updateAmpBypassDisplay(isOn) {
 
 function updateCabBypassDisplay(isOn) {
   if (navPaintDeferred) { navPendingPaints.push(function() { updateCabBypassDisplay(isOn); }); return; }
+  paintCabSelectors();
   const el = document.getElementById('chain-cab');
   if (!el) return;
   // Global cabinet bypass (CMD 0x38 "Cab Always Off") overrides the per-patch

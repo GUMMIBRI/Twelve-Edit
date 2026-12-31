@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════════════════
 // TRANSPORT.JS — the Java bridge WebSocket connection: connecting,
 // sending, the request/response plumbing. Everything that actually
-// talks to ElevenRackBridge.jar.
+// talks to TwelveRackBridge.jar.
 // ════════════════════════════════════════════════════════════════════
 
 function isVendorSpecific(name, desc) {
@@ -130,13 +130,16 @@ function connectBridgeWs() {
       currentAmpKey = null; currentAmpName = null; currentParamHi = -1; hasReceivedAmpOutValue = false;
       currentChain = []; currentChainInput = null;  // handles are per-session, never reuse across a disconnect
       blockBypass = {}; cabBypassActive = undefined; globalCabBypass = undefined;
+      cabChoiceEpoch++;
+      for(const id of ['cab-type-select','mic-type-select']) delete document.getElementById(id).dataset.value;
+      paintCabSelectors();
       document.getElementById('amp-name-display').textContent = '';
       clearTimeout(bridgeReconnectTimer);
       bridgeReconnectTimer = setTimeout(connectBridgeWs, 3000);
     };
 
     bridgeWs.onerror = function() {
-      setStatus('Bridge error — is ElevenRackBridge.jar running?');
+      setStatus('Bridge error — is TwelveRackBridge.jar running?');
     };
 
     bridgeWs.onmessage = function(e) {
@@ -228,6 +231,9 @@ function handleBridgeMsg(msg) {
       currentAmpKey = null; currentAmpName = null; currentParamHi = -1; hasReceivedAmpOutValue = false;
       currentChain = []; currentChainInput = null;  // handles are per-session, never reuse across a disconnect
       blockBypass = {}; cabBypassActive = undefined; globalCabBypass = undefined;
+      cabChoiceEpoch++;
+      for(const id of ['cab-type-select','mic-type-select']) delete document.getElementById(id).dataset.value;
+      paintCabSelectors();
       document.getElementById('amp-name-display').textContent = '';
       break;
     case 'midi_in':

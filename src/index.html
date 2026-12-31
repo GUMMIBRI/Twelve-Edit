@@ -8,8 +8,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:; connect-src ws://127.0.0.1:57132">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Eleven Edit</title>
+<title>Twelve Edit</title>
 <style>
   :root {
     --bg:          #111;
@@ -1452,13 +1453,14 @@
   .rack-save-ok-btn { border-color: var(--green) !important; color: var(--green) !important; }
   .rack-save-ok-btn:hover { background: #0a2a0a !important; }
 </style>
+<style>#audiostrip,#settings-btn-audio-setup{display:none!important}</style>
 </head>
 <body>
 
 <!-- ══ TOP BAR ══ -->
 <div id="topbar">
   <div>
-    <div class="app-title">Eleven Edit</div>
+    <div class="app-title">Twelve Edit</div>
     <div class="app-sub">Patch AUDITION &amp; EDITOR</div>
   </div>
   <div class="tdiv"></div>
@@ -1741,6 +1743,7 @@
           <label>Cab</label>
           <select id="cab-type-select" style="min-width:155px;">
             <option value="-1" disabled selected>— Cabinet —</option>
+            <option value="off">Off · Cab + Mic</option>
             <option value="0">1x8 Custom</option>
             <option value="1">1x12 Black Panel Lux</option>
             <option value="2">1x12 Tweed Lux</option>
@@ -1762,6 +1765,7 @@
           <label>Mic</label>
           <select id="mic-type-select" style="min-width:140px;">
             <option value="-1" disabled selected>— Mic —</option>
+            <option value="off">Off · Cab + Mic</option>
             <option value="0">Dynamic 7</option>
             <option value="1">Dynamic 57</option>
             <option value="2">Dynamic 409</option>
@@ -2790,7 +2794,7 @@
 <!-- ══ ABOUT ══ -->
 <div id="about-overlay">
   <div id="about-box">
-    <h2>Eleven Edit</h2>
+    <h2>Twelve Edit</h2><p>Adapted from Eleven Edit by Charles Wardick.</p>
     <div class="about-version" id="about-version">Version —</div>
     <div class="about-section">
       <h3>Design &amp; Concept</h3>
@@ -2800,7 +2804,7 @@
     <div class="about-section">
       <h3>Architecture</h3>
       <p>Java WebSocket bridge (ElevenRackBridge.jar) owns all MIDI hardware access via javax.sound.midi.
-      Electron renderer communicates over ws://localhost:57121.
+      Electron renderer communicates over ws://127.0.0.1:57132.
       Built with <a href="https://claude.com/claude-code" target="_blank">Claude Code</a>, Anthropic's AI coding assistant.</p>
     </div>
     <div class="about-section">
@@ -3540,15 +3544,11 @@ _avidObs.observe(document.getElementById('avid-status-badge'), { attributes: tru
 // Debounced (2026-09-02, generalized from the Amp Select fix — see
 // queueKnobSend, ui.js) — a held arrow key fires a real 'change' event,
 // and thus a real hardware write, on every repeat with no throttling.
-document.getElementById('cab-type-select').addEventListener('change', function() {
-  var v = parseInt(this.value);
-  queueKnobSend('cab-type-select', function(v2) { sendCabParamWrite(0x15, v2); }, v);
-});
-
-document.getElementById('mic-type-select').addEventListener('change', function() {
-  var v = parseInt(this.value);
-  queueKnobSend('mic-type-select', function(v2) { sendCabParamWrite(0x16, v2); }, v);
-});
+for (const id of ['cab-type-select','mic-type-select']) {
+  const select=document.getElementById(id);
+  select.title='Off bypasses both cabinet and microphone on this rig. Choosing a model restores both.';
+  select.addEventListener('change',()=>chooseCabOrMic(select));
+}
 
 document.getElementById('axis-btn').addEventListener('click', function() {
   const nowOn = !this.classList.contains('on');
@@ -3979,7 +3979,7 @@ document.getElementById('btn-about').addEventListener('click', async function() 
 (function setTitleBarVersion() {
   if (window.electronAPI && typeof window.electronAPI.getAppVersion === 'function') {
     window.electronAPI.getAppVersion().then(function(v) {
-      document.title = 'Eleven Edit  v' + v;
+      document.title = 'Twelve Edit • ' + rackMap.version + ' • ' + rackMap.count + ' amps • v' + v;
     }).catch(function(){});
   }
 })();
@@ -4122,6 +4122,13 @@ document.getElementById('about-overlay').addEventListener('click', function(e) {
 <!-- ══ APPLICATION SCRIPTS — load order matters ══ -->
 <script src="js/state.js"></script>
 <script src="js/protocol.js"></script>
+<script src="js/twelve-map.js"></script>
+<script>
+const rackMap=window.electronAPI.getTwelveMap();
+applyTwelve(rackMap);
+document.querySelector('.app-title').textContent='Twelve Edit  /  '+rackMap.version+'  ·  '+rackMap.count;
+document.querySelector('.app-title').title=rackMap.filename;
+</script>
 <script src="js/chain-graphics.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/fx-panels.js"></script>   <!-- per-effect-panel UI, split from ui.js 7/27 -->
@@ -4132,7 +4139,7 @@ document.getElementById('about-overlay').addEventListener('click', function(e) {
 <script src="js/sysex-handler.js"></script>
 <script src="js/patch-nav.js"></script>
 <script src="js/rig-balance.js"></script>   <!-- Rig Balancing level-matching mode, 2026-08-31 -->
-<script src="js/audio-engine.js"></script>   <!-- Audio passthrough engine UI, v1.1.0 -->
+
 <script src="js/quick-mix.js"></script>   <!-- Inline per-block wet-amount sliders on the chain row -->
 <script src="js/app-init.js"></script>
 </body>

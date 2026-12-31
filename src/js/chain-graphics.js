@@ -171,8 +171,8 @@ function setAvidGraphicsManifest(manifest) {
 // folder names ("Eleven Distortion UI", "RB-01b (Blue)" etc.) survive.
 function pathToFileUrl(p) {
   const norm = p.replace(/\\/g, '/');
-  const parts = norm.split('/').map(encodeURIComponent);
-  return 'file:///' + parts.join('/');
+  const parts = norm.split('/').map((part,i)=>i===0 && /^[A-Za-z]:$/.test(part) ? part : encodeURIComponent(part));
+  return (norm.startsWith('//') ? 'file:' : 'file:///') + parts.join('/');
 }
 
 // Returns a file:// src for a chain-row block's thumbnail, or null if no
@@ -193,7 +193,9 @@ function getChainThumbSrc(modelId) {
 // currentAmpKey) instead of a chain-map mid.
 function getAmpThumbSrc(ampKey) {
   if (!avidGraphicsManifest || !ampKey) return null;
-  const file = CHAIN_AMP_THUMB_FILE_BY_KEY[ampKey];
+  const familyKey = AMP_SELECT_BY_KEY[ampKey]?.profileKey || ampKey;
+  if (familyKey==='blueline' || familyKey==='j45') return null;
+  const file = CHAIN_AMP_THUMB_FILE_BY_KEY[familyKey];
   if (!file) return null;
   const fam = avidGraphicsManifest.families[CHAIN_AMPCAB_FAMILY];
   if (!fam || fam.files.indexOf(file) === -1) return null;

@@ -351,7 +351,7 @@ let hasReceivedAmpOutValue = false;
 // ── Push decoded Amp Out into the knob UI ──
 let ampSelectSyncing = false; // guards against the sync below re-triggering a send
 
-const BRIDGE_URL = 'ws://localhost:57121';
+const BRIDGE_URL = 'ws://127.0.0.1:57132';
 let bridgeWs        = null;
 let bridgeReady      = false;   // socket open
 let bridgeMidiReady  = false;   // socket open AND ports connected
