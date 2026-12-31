@@ -1,5 +1,7 @@
 # Twelve Edit
 
+[Download the portable Windows x64 preview](https://github.com/GUMMIBRI/Twelve-Edit/releases/tag/v1.1.0-twelve.1) · Extract the whole ZIP and launch **Twelve Edit.exe**. Java is included.
+
 [Twelve Rack research](https://github.com/GUMMIBRI/TwelveRack) · [Support GUMMIBRI on Ko-fi](https://ko-fi.com/gummibri)
 
 Windows preview for Eleven Rack 2.0.1. Forked from [Eleven Edit by Charles Wardick](https://github.com/CharlesWardick/Eleven-Edit), with credit to Guillaume Schmid for the earlier protocol work. See LICENSE and NOTICE.

@@ -16,7 +16,10 @@ $dest="$target\resources\app"
 New-Item -ItemType Directory -Force -Path "$dest\assets-local" | Out-Null
 Copy-Item -Path 'node_modules\electron\dist\*' -Destination $target -Recurse -Force
 Rename-Item -LiteralPath "$target\electron.exe" -NewName 'Twelve Edit.exe'
-Copy-Item -Path 'main.js','preload.js','package.json','src','assets','LICENSE','NOTICE','TwelveRackBridge.jar','LICENSING.md','LICENSE-GPL-3.0.txt','README.md' -Destination $dest -Recurse
+Copy-Item -Path 'main.js','preload.js','package.json','src','LICENSE','NOTICE','TwelveRackBridge.jar','LICENSING.md','LICENSE-GPL-3.0.txt','README.md' -Destination $dest -Recurse
+New-Item -ItemType Directory -Path "$dest\assets" | Out-Null
+Copy-Item 'assets\icon.ico','assets\icon.png' -Destination "$dest\assets"
+Copy-Item -LiteralPath 'Twelve Edit - Read me.txt' -Destination $target
 & "$jdk\bin\jlink.exe" --add-modules java.desktop,jdk.httpserver --no-man-pages --no-header-files --strip-debug --output "$dest\assets-local\runtime"
 if ($LASTEXITCODE) { throw 'Java runtime creation failed.' }
 Write-Output (Resolve-Path "$target\Twelve Edit.exe").Path
