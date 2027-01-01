@@ -1,10 +1,14 @@
 # Twelve Edit
 
-[Download the portable Windows x64 preview](https://github.com/GUMMIBRI/Twelve-Edit/releases/tag/v1.1.0-twelve.1) · Extract the whole ZIP and launch **Twelve Edit.exe**. Java is included.
+[Download Preview 2 for Windows x64](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.2) · Stock 2.0.1 works without a DFU. Current development and downloads live in [TwelveRack](https://github.com/GUMMIBRI/TwelveRack). This fork preserves Preview 1 and its upstream history.
+
+[Credits and acknowledgments](CREDITS.md) · Charles Wardick’s Eleven Edit · Guillaume Schmid’s ElevenHack · Koen de Boeve’s independent community research
 
 [Twelve Rack research](https://github.com/GUMMIBRI/TwelveRack) · [Support GUMMIBRI on Ko-fi](https://ko-fi.com/gummibri)
 
 Windows preview for Eleven Rack 2.0.1. Forked from [Eleven Edit by Charles Wardick](https://github.com/CharlesWardick/Eleven-Edit), with credit to Guillaume Schmid for the earlier protocol work. See LICENSE and NOTICE.
+
+## Preview 1 instructions
 
 1. Open the same local DFU file you installed on the rack. Browsing stays offline. Opening a file never flashes the rack.
 2. Search by slot or name. Each entry shows the controls associated with the amp. The exact T7 image also shows matching factory rig numbers for listening tests.
