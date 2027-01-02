@@ -173,18 +173,37 @@ permissions and can hide problems). Dev run: `./node_modules/.bin/electron . --l
 
 ### Building the Java bridge
 
-`npm run build` bundles a prebuilt `ElevenRackBridge.jar` but does **not**
-compile it. The jar is a build artifact and is not committed to the repo
-(only the source, `ElevenRackBridge.java`, is). Compile it once, from the
-repo root, with **JDK 25 or newer**:
+The Windows build now compiles the MIDI bridge before packaging the installer.
+Point `JAVA_HOME` or `PATH` at **JDK 25 or newer**. For development, run
+the bridge build once before `npm start` and whenever its Java source changes.
 
 ```
-javac ElevenRackBridge.java
-jar --create --file ElevenRackBridge.jar --main-class ElevenRackBridge ElevenRackBridge*.class
+npm run bridge:win
 ```
 
-This writes `ElevenRackBridge.jar` in the repo root, where `npm run build`
-picks it up. The intermediate `*.class` files can be deleted afterwards.
+The Windows app still requires Java 25+ on PATH. The macOS build uses CoreMIDI.
+
+## Optional Twelve Rack profiles
+
+The editor starts with its original 33 amps. For an Eleven Rack already running
+T13.1 or T14 Shoreline, open **Settings → Firmware profile**, pick the installed
+version, then click **Use for this connection**. The rack reports the same
+USB revision as stock 2.0.1. Check the version yourself before editing.
+Choosing the wrong profile can select a different amp.
+
+The 64-position amp selector uses the firmware's rig IDs, knob layouts and
+selection bytes. Switching profiles clears the amp recall cache and asks the
+rack for the current amp. Disconnecting or reopening restores stock. Switching
+profiles never installs firmware or saves a rig.
+
+**Panel guide** searches the selected profile without applying it. It lists
+the 56 built-in IRs, eight User positions, White Boost voices and, on T14,
+Eleven SR's C-Verbs and Character controls. Dial these on the rack. This
+contribution leaves stock cab, mic and FX editing intact. It does not upload IRs
+or read user slot names. No firmware, IR waveforms or vendor artwork is included.
+
+Run `npm run test:profiles` without a device. See [the map tools](tools/README.md)
+for optional checks against local release images.
 
 ## Looks
 

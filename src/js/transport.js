@@ -173,6 +173,7 @@ function connectBridgeWs() {
       document.getElementById('midi-label').textContent = 'Bridge disconnected';
       setStatus('Bridge disconnected — retrying...');
       appLog('Bridge WS closed — will retry');
+      resetAmpProfile();
       setVolumeControlsEnabled(false);
       setGateControlsEnabled(false);
       currentAmpKey = null; currentAmpName = null; currentParamHi = -1; hasReceivedAmpOutValue = false;
@@ -200,6 +201,7 @@ function handleBridgeMsg(msg) {
       populateBridgePorts(msg.devices || []);
       break;
     case 'connected':
+      resetAmpProfile();
       bridgeMidiReady = true;
       clearTimeout(startupGateTimer);
       hideStartupGate();
@@ -214,10 +216,7 @@ function handleBridgeMsg(msg) {
       clearStaleReadoutsOnNav();
       if (!hasCompletedInitialConnect) {
         hasCompletedInitialConnect = true;
-        // Firmware check (2026-08-28) — only on the FIRST connect of the
-        // session, same scope as the reveal gate itself; a mid-session
-        // reconnect doesn't re-block (matches the no-hardware gate's own
-        // "mid-session drop is the status bar's job" scoping).
+        // Only the first connection gates the splash screen.
         firmwareCheckDone = false; firmwareOk = false; firmwareVersionSeen = null;
         sendIdentityRequest();
         armFirmwareCheckTimeout();
@@ -233,6 +232,10 @@ function handleBridgeMsg(msg) {
           requestFullState();
         }, 300);
       } else {
+        // A different rack can reconnect. Discard the old revision before
+        // allowing a manual profile and refresh it without re-gating the UI.
+        firmwareCheckDone = false; firmwareOk = false; firmwareVersionSeen = null;
+        sendIdentityRequest();
         appLog('Reconnect — leaving hardware on whatever patch it currently has');
         setTimeout(function() {
           requestPatchStateAfterNav(); // refresh name/amp/gate/rig-vol for whatever slot we're already on
@@ -268,6 +271,7 @@ function handleBridgeMsg(msg) {
       }, 2000);
       break;
     case 'disconnected':
+      resetAmpProfile();
       bridgeMidiReady = false;
       document.getElementById('midi-dot').classList.remove('connected');
       setStatus('Bridge MIDI disconnected');

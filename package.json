@@ -6,7 +6,10 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --win --x64",
+    "bridge:win": "node scripts/build-bridge.js",
+    "build": "npm run bridge:win && electron-builder --win --x64 --publish never",
+    "test:profiles": "node tools/test-firmware-map.js && node tools/test-profiles.js",
+    "test:profiles:ui": "electron tools/test-profiles-renderer.js",
     "build:mac": "bash bridge-macos/build.sh && electron-builder --mac --arm64 --x64",
     "bridge:mac": "bash bridge-macos/build.sh",
     "test:bridge:mac": "bash bridge-macos/tests/run-smoke.sh",

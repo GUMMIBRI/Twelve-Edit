@@ -1272,6 +1272,7 @@
 </style>
 <!-- Rack skin (2026-09-10): the rack-mounted look, scoped to body.rack-skin (Settings > Look) -->
 <link rel="stylesheet" href="css/rack-skin.css">
+<link rel="stylesheet" href="css/profiles.css">
 </head>
 <body class="rack-skin">
 
@@ -1548,7 +1549,7 @@
     <div class="scard">
       <div class="scard-hdr" style="flex-wrap:wrap;gap:10px;">
         <div class="ctrl-dd">
-          <label>Amp Model</label>
+          <label for="amp-select" id="amp-model-label">Amp Model</label>
           <select id="amp-select" disabled style="min-width:210px;"></select>
         </div>
         <span id="amp-name-display" style="display:none;"></span>
@@ -2021,6 +2022,20 @@
         <button class="settings-btn settings-look-btn" data-look="classic">Classic</button>
         <div class="settings-path">Rack: rack-mounted faceplate, Neve-style knobs, VU meter. Classic: the original flat look.</div>
       </div>
+    </div>
+
+    <div class="settings-row">
+      <label for="amp-profile" class="settings-row-label">Firmware profile</label>
+      <div class="settings-row-controls" id="profile-controls">
+        <select class="settings-btn" id="amp-profile">
+          <option value="stock">Eleven Rack · stock</option>
+          <option value="six">Twelve Rack · T13.1</option>
+          <option value="shore">Twelve Rack · T14 Shoreline</option>
+        </select>
+        <button class="settings-btn" id="profile-apply" disabled>Use for this connection</button>
+        <button class="settings-btn" id="profile-guide">Panel guide</button>
+      </div>
+      <div id="profile-note" role="status">Stock is active. Choose the matching installed firmware before editing.</div>
     </div>
 
     <div class="settings-row" id="settings-win11-row" style="display:none;">
@@ -3694,8 +3709,16 @@ document.getElementById('about-overlay').addEventListener('click', function(e) {
 </script>
 
 <!-- ══ APPLICATION SCRIPTS — load order matters ══ -->
+<dialog id="panel-guide" aria-labelledby="profile-title">
+  <form method="dialog"><strong id="profile-title"></strong><button class="settings-btn">Close</button></form>
+  <p>Reference only. Choose these sounds on the rack. Numbers for knob 6 are positions from 0 to 127.</p>
+  <input id="profile-search" type="search" aria-label="Filter sounds" placeholder="Search amps, IRs or effects">
+  <div id="profile-results"></div>
+</dialog>
 <script src="js/state.js"></script>
 <script src="js/protocol.js"></script>
+<script src="js/twelve-catalog.js"></script>
+<script src="js/profiles.js"></script>
 <script src="js/chain-graphics.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/fx-panels.js"></script>   <!-- per-effect-panel UI, split from ui.js 7/27 -->

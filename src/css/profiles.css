@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: MIT */
+#profile-controls { flex-wrap: wrap; }
+#profile-note, #panel-guide p { color: var(--label); font-size: 12px; line-height: 1.45; }
+#profile-apply:disabled { opacity: .55; cursor: default; }
+#panel-guide {
+  width: min(670px, 86vw);
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 20px;
+}
+#panel-guide::backdrop { background: rgb(0 0 0 / 65%); }
+#panel-guide form { display: flex; align-items: center; justify-content: space-between; }
+#profile-search {
+  width: 100%;
+  padding: 8px;
+  background: #111;
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+}
+#profile-results { max-height: 54vh; overflow: auto; padding-right: 8px; margin-top: 10px; }
+#profile-results h3 { font-size: 14px; margin: 14px 0 0; color: var(--accent); }
+#profile-results p { margin: 4px 0 8px; }
+#profile-results ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+}
+#profile-results li {
+  display: flex;
+  justify-content: space-between;
+  background: #141414;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 3px;
+}
+#profile-results span { color: var(--accent); font-variant-numeric: tabular-nums; }

@@ -56,18 +56,16 @@ Produces a Windows installer (`.exe`) in `dist/` via electron-builder.
 
 ### The Java bridge
 
-`npm run build` bundles a prebuilt `ElevenRackBridge.jar` but does **not**
-compile it. The jar is a build artifact and is **not** committed (only the
-source, `ElevenRackBridge.java`, is). Compile it once from the repo root with
-**JDK 25 or newer**:
+`npm run build` compiles `ElevenRackBridge.java` before packaging Windows.
+For development, run this once before `npm start` and after bridge edits.
+Point JAVA_HOME or PATH to **JDK 25 or newer**.
 
 ```
-javac ElevenRackBridge.java
-jar --create --file ElevenRackBridge.jar --main-class ElevenRackBridge ElevenRackBridge*.class
+npm run bridge:win
 ```
 
-This writes the jar where `npm run build` picks it up. The intermediate
-`*.class` files can be deleted afterwards.
+The script builds in a fresh directory and only replaces the jar on success.
+The macOS build still uses the native CoreMIDI bridge.
 
 ## Validating a build (smoke test)
 

@@ -157,11 +157,7 @@ async function init() {
     placeholder.disabled = true;
     placeholder.selected = true;
     sel.appendChild(placeholder);
-    AMP_SELECT_LIST.forEach(a => {
-      const opt = document.createElement('option');
-      opt.value = a.key; opt.textContent = a.label;
-      sel.appendChild(opt);
-    });
+    initAmpProfiles(sel, placeholder);
     // Debounced (2026-09-02, Charlie's live report) — a native <select>
     // fires a real 'change' event per arrow-key repeat while a key is held
     // down, and NOTHING used to throttle that: every single one triggered
@@ -205,7 +201,7 @@ async function init() {
         ampSelectSendTimer = null;
         const c = ampSelectSendPending;
         ampSelectSendPending = null;
-        if (!c || currentParamHi < 0) return;
+        if (!c || currentParamHi < 0 || AMP_SELECT_BY_KEY[c.key] !== c) return;
         // Tone-stack cache (2026-09-02, experiment branch) — snapshot the
         // OUTGOING amp's current tone-knob values before switching away, so
         // returning to it later THIS patch-load (via another dropdown pick)
