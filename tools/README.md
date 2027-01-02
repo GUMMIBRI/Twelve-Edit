@@ -75,3 +75,47 @@ instead of letting it evaporate with the chat — that is the whole point of
 Verified against `…Tuner_Reference_440…Eb_Ab_Db_Gb_Bb_Eb…pcapng` (2026-08-31):
 CMD 0x42 note/tune stream, ~32 Hz poll, `note = octave<<4 | chromatic(0=C..11=B)`,
 `tune 0x40 = in tune`. See Tech Ref Sec 9.
+
+## firmware-map.js — inspect an optional local amp map
+
+Use Node.js 18 or newer. This developer tool runs offline and leaves the
+editor, its stock tables, and the rack alone. It needs no Java or USB.
+Supply a local Eleven Rack DFU. No firmware is bundled.
+
+```
+node tools/firmware-map.js FILE.dfu
+node tools/test-firmware-map.js
+node tools/test-firmware-map.js STOCK.dfu T14.dfu
+```
+
+The first command prints JSON. The tests always check the editor's actual
+stock menu ordering and reject malformed input. Supplying files also checks
+every amp profile, selector range and control layout, rejects a damaged copy
+in memory, and verifies that the parser leaves the input unchanged.
+
+Supported inputs include stock 2.0.1, expanded 40 and 64 amp tables with the
+matching selector and DSP layout, and public T13.1 Six and T14 Shoreline
+images. Both the generic and prepared copies of those two releases work.
+The parser omits the rack identity. Keep private firmware files local.
+Checksums and layout checks are for interpretation only. This tool cannot
+determine whether an image is safe to install.
+
+- `inspect(bytes)` and `inspectFile(path)` return entries in physical order.
+  Each has a one-based slot, panel label and zero-based control profile.
+  Expanded maps also include the rig's model ID and selector feedback byte.
+- `toEditorRows(map, AMP_SELECT_LIST)` adds the matching stock `profileKey`
+  for `AMP_TONE_PARAMS` without mutating the original menu. Resolve by
+  physical dial order because the display list groups several amps by year.
+  Render labels as plain text. A control profile can serve several amps.
+- T13.1 and T14 add 56 cabinet IR names, eight User placeholders and White
+  Boost knob 6 ranges. T14 also adds Eleven SR knob 6 ranges and C-Verb
+  Character choices. User names live on the rack. These ranges describe
+  physical controls only and must never be sent as new MIDI model IDs.
+
+For future releases, check both the controller and DSP tables and test with
+both a generic file and a prepared copy. Extend the normalized release map
+only after confirming the extra controls. Never infer them from the USB
+revision alone. See the [Twelve Edit integration](https://github.com/GUMMIBRI/TwelveRack/tree/5c14d418e20f8395904085d4832208b4b44f19e2/editor)
+and [T14 panel guide](https://github.com/GUMMIBRI/TwelveRack/blob/e5f444f4c16f7b9013cfe2f60cd5ba11763c9a2b/results/t14.md)
+for the full fork and selector details. Thanks to Charles Wardick for Eleven
+Edit, Guillaume Schmid for ElevenHack, and Koen de Boevé for the User IR work.
